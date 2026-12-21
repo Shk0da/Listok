@@ -1,0 +1,15 @@
+out/
+build/
+local.properties
+.signing/
+*.p12
+*.jks
+*.keystore
+*.apk
+*.idsig
+*.zip
+*.log
+.idea/
+.DS_Store
+__pycache__/
+*.iml
