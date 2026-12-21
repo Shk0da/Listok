@@ -29,9 +29,18 @@ jobs:
           fi
           image='system-images;android-35;google_apis;x86_64'
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "$image" > /tmp/sdk.log
-          avdmanager create avd -f -n Listok -k "$image" --device pixel_6 <<< no
-          "$ANDROID_HOME/emulator/emulator" -avd Listok -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 > /tmp/emu.log 2>&1 &
-          timeout 150 adb wait-for-device || { tail -60 /tmp/emu.log; exit 1; }
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --force --name Listok --package "$image" --device pixel_6 --path "$ANDROID_AVD_HOME/Listok.avd" <<< no
+          test -s "$ANDROID_AVD_HOME/Listok.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/Listok.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/Listok.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          "$ANDROID_HOME/emulator/emulator" -avd Listok -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -no-metrics -memory 3072 > /tmp/emu.log 2>&1 &
+          emupid=$!
+          sleep 6
+          kill -0 "$emupid" || { tail -60 /tmp/emu.log; exit 1; }
+          timeout 125 adb wait-for-device || { tail -60 /tmp/emu.log; exit 1; }
           for i in {1..120}; do
             if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
             sleep 2
