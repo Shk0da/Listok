@@ -46,11 +46,21 @@ mkdir -p docs/screens
 for view in today archive settings; do
     "$adb" shell am start -W -S -n ru.listok.daily.demo/.MainActivity --es screen "$view"
     sleep 7
-  "$adb" shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+  for attempt in 1 2 3 4; do
+    focus=$("$adb" shell dumpsys window | grep 'mCurrentFocus=' | head -1)
+    echo "$focus"
+    if [[ "$focus" == *"ru.listok.daily.demo/"* ]]; then break; fi
+    if [[ -n "${GITHUB_ACTIONS:-}" && "$focus" == *"Application Not Responding: com."* ]]; then
+      "$adb" shell input keyevent KEYCODE_BACK
+    fi
+    sleep 3
+  done
+  [[ "$focus" == *"ru.listok.daily.demo/"* ]] || { echo 'Demo is not in focus'; exit 1; }
   if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
     "$adb" shell uiautomator dump /sdcard/listok.xml >/dev/null || true
     "$adb" exec-out cat /sdcard/listok.xml | grep -oE 'text="[^"]+"' | cut -c1-150 | head -25 || true
   fi
+  "$adb" shell dumpsys window | grep 'mCurrentFocus=.*ru.listok.daily.demo/'
     "$adb" exec-out screencap -p > "$work/$view.png"
     test -s "$work/$view.png"
     cp "$work/$view.png" "docs/screens/$view.png"
