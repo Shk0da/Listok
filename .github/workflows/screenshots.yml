@@ -27,7 +27,9 @@ jobs:
           if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
             sudo setfacl -m "u:$USER:rw" /dev/kvm
           fi
-          image='system-images;android-35;google_apis;x86_64'
+          image='system-images;android-35;default;x86_64'
+          sdkmanager --list > /tmp/platforms.txt
+          if ! grep -q "$image" /tmp/platforms.txt; then image='system-images;android-35;google_apis;x86_64'; fi
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "$image" > /tmp/sdk.log
           export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
@@ -51,8 +53,7 @@ jobs:
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           adb shell input keyevent 82
-          adb shell wm size 1080x2220
-          adb shell wm density 420
+          adb shell settings put global hide_error_dialogs 1
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
@@ -64,6 +65,8 @@ jobs:
           "$adb" shell input keyevent KEYCODE_WAKEUP
           "$adb" shell wm dismiss-keyguard
           "$adb" logcat -c
+          "$adb" shell wm size
+          "$adb" shell wm density
           bash scripts/screenshots.sh
           "$adb" logcat -d -s AndroidRuntime:E chromium:E WebViewFactory:I | tail -45
           ls -lh docs/screens
