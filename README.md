@@ -4,7 +4,7 @@
 
 [Скачать APK](https://github.com/Shk0da/Listok/releases/download/v1.0.0/Listok-1.0.0.apk) · [Дистрибутив ZIP](https://github.com/Shk0da/Listok/releases/download/v1.0.0/Listok-1.0.0.zip) · [Все релизы](https://github.com/Shk0da/Listok/releases)
 
-## Интерфейс
+## Скриншоты
 
 <p>
   <img src="docs/screens/today.png" width="32%" alt="Мои дела с отмеченными строками">
@@ -12,7 +12,7 @@
   <img src="docs/screens/settings.png" width="32%" alt="Выбор времени и дней недели">
 </p>
 
-Предпросмотр трёх экранов с демонстрационными данными. Снимки с Android можно получить с помощью [скрипта](scripts/screenshots.sh).
+Экраны «Мои дела», «Архив» и «Настройки» сняты на эмуляторе Android 15 с демонстрационными записями. При первом запуске список пуст.
 
 ## Как пользоваться
 
@@ -57,6 +57,8 @@ bash scripts/pack.sh
 ## Скриншоты на Android
 
 Подключите тестовый телефон или эмулятор с доступным adb из Android SDK Platform Tools. Запустите `bash scripts/screenshots.sh`. Скрипт установит отдельное демоприложение `ru.listok.daily.demo` с тестовыми записями и сохранит три снимка в `docs/screens`. Перед публикацией проверьте, что в строке состояния нет личных сообщений. Основная база и ключ приложения при этом не используются.
+
+[Android screenshots](https://github.com/Shk0da/Listok/actions/workflows/screenshots.yml) запускает тесты и эмулятор в GitHub Actions. При ручном запуске на ветке `master` или изменении самого сценария он обновляет три PNG-файла в этой ветке.
 
 ## Релизы
 
