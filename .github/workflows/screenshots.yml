@@ -1,0 +1,66 @@
+name: Android screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/screenshots.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test calendar, storage and UI handlers
+        run: bash test.sh
+      - name: Start an isolated Android 15 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
+            sudo setfacl -m "u:$USER:rw" /dev/kvm
+          fi
+          image='system-images;android-35;google_apis;x86_64'
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "$image" > /tmp/sdk.log
+          avdmanager create avd -f -n Listok -k "$image" --device pixel_6 <<< no
+          "$ANDROID_HOME/emulator/emulator" -avd Listok -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 > /tmp/emu.log 2>&1 &
+          timeout 150 adb wait-for-device || { tail -60 /tmp/emu.log; exit 1; }
+          for i in {1..120}; do
+            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          adb shell wm size 1080x2220
+          adb shell wm density 420
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+      - name: Capture the three screens using the demo APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/screenshots.sh
+          for file in docs/screens/*.png; do
+            test "$(stat -c%s "$file")" -gt 60000
+          done
+          test "$(sha256sum docs/screens/*.png | cut -d ' ' -f1 | sort -u | wc -l)" -eq 3
+          "$ANDROID_HOME/platform-tools/adb" emu kill
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Listok-Android-15
+          path: docs/screens/*.png
+          retention-days: 7
+      - name: Refresh README screenshots on master
+        run: |
+          git add -- docs/screens/today.png docs/screens/archive.png docs/screens/settings.png
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Обновить снимки трёх экранов на Android 15"
+          git push origin HEAD:master
