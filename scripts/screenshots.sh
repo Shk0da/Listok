@@ -41,11 +41,16 @@ PY
 export LISTOK_KEYS="$PWD/out/demo-keys"
 bash "$work/build.sh"
 if [[ ${1:-} == --build-only ]]; then echo "Demo APK verified"; exit 0; fi
-"$adb" install -r "$work/out/Listok-1.0.0.apk"
+"$adb" install --no-incremental -r "$work/out/Listok-1.0.0.apk"
 mkdir -p docs/screens
 for view in today archive settings; do
     "$adb" shell am start -W -S -n ru.listok.daily.demo/.MainActivity --es screen "$view"
-    sleep 3
+    sleep 7
+  "$adb" shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+  if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+    "$adb" shell uiautomator dump /sdcard/listok.xml >/dev/null || true
+    "$adb" exec-out cat /sdcard/listok.xml | grep -oE 'text="[^"]+"' | cut -c1-150 | head -25 || true
+  fi
     "$adb" exec-out screencap -p > "$work/$view.png"
     test -s "$work/$view.png"
     cp "$work/$view.png" "docs/screens/$view.png"
