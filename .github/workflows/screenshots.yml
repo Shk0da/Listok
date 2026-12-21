@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Test calendar, storage and UI handlers
         run: bash test.sh
       - name: Start an isolated Android 15 emulator
@@ -46,6 +46,10 @@ jobs:
             sleep 2
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell svc power stayon true
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
           adb shell input keyevent 82
           adb shell wm size 1080x2220
           adb shell wm density 420
@@ -56,13 +60,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          adb="$ANDROID_HOME/platform-tools/adb"
+          "$adb" shell input keyevent KEYCODE_WAKEUP
+          "$adb" shell wm dismiss-keyguard
+          "$adb" logcat -c
           bash scripts/screenshots.sh
+          "$adb" logcat -d -s AndroidRuntime:E chromium:E WebViewFactory:I | tail -45
+          ls -lh docs/screens
+          sha256sum docs/screens/*.png
           for file in docs/screens/*.png; do
             test "$(stat -c%s "$file")" -gt 60000
           done
           test "$(sha256sum docs/screens/*.png | cut -d ' ' -f1 | sort -u | wc -l)" -eq 3
           "$ANDROID_HOME/platform-tools/adb" emu kill
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
+        if: always()
         with:
           name: Listok-Android-15
           path: docs/screens/*.png
